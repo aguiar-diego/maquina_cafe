@@ -1,10 +1,11 @@
 from dataclasses import dataclass
+from decimal import Decimal
 
 @dataclass
 class Bebida:
     id: int
     nome: str
-    preco: float
+    preco: Decimal
     tempo_preparo_s: int
     agua_ml: int
     cafe_g: int
