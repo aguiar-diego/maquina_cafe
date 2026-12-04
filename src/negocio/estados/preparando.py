@@ -10,7 +10,7 @@ class Preparando(EstadoMaquina):
         raise MaquinaOcupada()  # 409
 
     def cancelar_pedido(self) -> None:
-        pass  # permitido (RN05)
+        return
 
     def entrar_manutencao(self) -> str:
         raise TransicaoInvalida(

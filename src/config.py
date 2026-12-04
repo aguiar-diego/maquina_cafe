@@ -6,6 +6,9 @@ from dotenv import load_dotenv
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(ENV_PATH)
 
+OPERATOR_USERNAME = os.getenv("OPERATOR_USERNAME")
+OPERATOR_PASSWORD = os.getenv("OPERATOR_PASSWORD")
+
 DB_CONFIG = {
     "host": os.getenv("DB_HOST"),
     "port": int(os.getenv("DB_PORT", "3306")),

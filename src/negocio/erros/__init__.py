@@ -5,6 +5,8 @@ from .excecoes import (
     PedidoNaoCancelavel,
     TransicaoInvalida,
     MaquinaForaDeManutencao,
+    RecursoNaoEncontrado,
+    CreditoInsuficiente,
 )
 
 __all__ = [
@@ -14,4 +16,6 @@ __all__ = [
     "PedidoNaoCancelavel",
     "TransicaoInvalida",
     "MaquinaForaDeManutencao",
+    "RecursoNaoEncontrado",
+    "CreditoInsuficiente",
 ]

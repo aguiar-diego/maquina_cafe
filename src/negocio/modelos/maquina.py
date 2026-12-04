@@ -1,9 +1,13 @@
 from dataclasses import dataclass
+from decimal import Decimal
 
-from negocio.estados.estado import EstadoMaquina
+try:
+    from ..estados.estado import EstadoMaquina
+except ImportError:
+    from negocio.estados.estado import EstadoMaquina
 
 @dataclass
 class Maquina:
-    credito: float
+    credito: Decimal
     estado: EstadoMaquina
     preparos_desde_limpeza: int

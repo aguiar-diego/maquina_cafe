@@ -2,8 +2,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from negocio.modelos.bebida import Bebida
-from negocio.modelos.status_pedido_enum import StatusPedido
+try:
+    from .bebida import Bebida
+    from .status_pedido_enum import StatusPedido
+except ImportError:
+    from negocio.modelos.bebida import Bebida
+    from negocio.modelos.status_pedido_enum import StatusPedido
 
 @dataclass
 class Pedido:

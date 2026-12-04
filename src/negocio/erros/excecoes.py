@@ -36,3 +36,13 @@ class TransicaoInvalida(ErroNegocio):  # 409
 class MaquinaForaDeManutencao(ErroNegocio):  # 409
     codigo = "FORA_DE_MANUTENCAO"
     mensagem_padrao = "Esta operação só é permitida em modo de manutenção."
+
+
+class RecursoNaoEncontrado(ErroNegocio):
+    codigo = "NAO_ENCONTRADO"
+    mensagem_padrao = "O recurso solicitado não foi encontrado."
+
+
+class CreditoInsuficiente(ErroNegocio):
+    codigo = "CREDITO_INSUFICIENTE"
+    mensagem_padrao = "Crédito insuficiente para este produto."

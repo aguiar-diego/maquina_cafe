@@ -1,42 +1,66 @@
 import uvicorn
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from pathlib import Path
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 
-from persistencia.conexao import criar_pool
-from endpoints.endpoints import router
+try:
+    from .persistencia.conexao import criar_pool, inicializar_banco
+    from .endpoints.endpoints import (
+        router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
+    )
+    from .negocio.erros import ErroNegocio
+except ImportError:
+    from persistencia.conexao import criar_pool, inicializar_banco
+    from endpoints.endpoints import (
+        router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
+    )
+    from negocio.erros import ErroNegocio
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.db_pool = criar_pool()
-
-    conexao = app.state.db_pool.get_connection()
-
-    try:
-        cursor = conexao.cursor()
-        cursor.execute("SELECT DATABASE()")
-        print(f"Conectado ao banco: {cursor.fetchone()[0]}")
-        cursor.close()
-
-    finally:
-        conexao.close()
+    inicializar_banco(app.state.db_pool)
 
     yield
 
-    print("Encerrando API...")
-
-
-app = FastAPI(
-    title="API Máquina de Café",
-    lifespan=lifespan
-)
+app = FastAPI(title="API Máquina de Café", lifespan=lifespan)
 
 app.include_router(router)
 
 
+@app.exception_handler(ValueError)
+async def manipular_valor_invalido(
+    request: Request,
+    erro: ValueError,
+):
+    return await tratar_erro_validacao(request, erro)
+
+
+@app.exception_handler(RequestValidationError)
+async def manipular_validacao(
+    request: Request,
+    erro: RequestValidationError,
+):
+    return await tratar_erro_pydantic(request, erro)
+
+
+@app.exception_handler(ErroNegocio)
+async def manipular_erro_negocio(
+    request: Request,
+    erro: ErroNegocio,
+):
+    return await tratar_erro_negocio(request, erro)
+
+
 @app.get("/status")
-def status():
-    return {"mensagem": "API funcionando"}
+def status(request: Request):
+    try:
+        from .endpoints.endpoints import obter_service
+    except ImportError:
+        from endpoints.endpoints import obter_service
+    return obter_service(request).consultar_maquina()
 
 
 if __name__ == "__main__":
@@ -44,5 +68,6 @@ if __name__ == "__main__":
         "main:app",
         host="127.0.0.1",
         port=8000,
+        app_dir=str(Path(__file__).resolve().parent),
         reload=True
     )
