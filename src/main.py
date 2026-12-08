@@ -16,7 +16,7 @@ except ImportError:
         router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
     )
     from negocio.erros import ErroNegocio
-
+git status
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

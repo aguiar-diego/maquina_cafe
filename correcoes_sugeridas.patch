@@ -1,0 +1,140 @@
+--- a/negocio/erros/excecoes.py
++++ b/negocio/erros/excecoes.py
+@@ -45,4 +45,14 @@
+ 
+ class CreditoInsuficiente(ErroNegocio):
+     codigo = "CREDITO_INSUFICIENTE"
+-    mensagem_padrao = "Crédito insuficiente para este produto."
+\ No newline at end of file
++    mensagem_padrao = "Crédito insuficiente para este produto."
++
++
++class EstoqueInsuficiente(ErroNegocio):  # 409
++    codigo = "ESTOQUE_INSUFICIENTE"
++    mensagem_padrao = "Estoque ou copo insuficiente para preparar a bebida."
++
++
++class CapacidadeExcedida(ErroNegocio):  # 422
++    codigo = "CAPACIDADE_EXCEDIDA"
++    mensagem_padrao = "A quantidade excede a capacidade máxima do reservatório."
+--- a/negocio/servicos/servicos.py
++++ b/negocio/servicos/servicos.py
+@@ -10,7 +10,9 @@
+     from ...persistencia.repositorios.maquina_repository import MaquinaRepository
+     from ...persistencia.repositorios.pedidos_repository import PedidosRepository
+     from ..erros import (
++        CapacidadeExcedida,
+         CreditoInsuficiente,
++        EstoqueInsuficiente,
+         MaquinaIndisponivel,
+         PedidoNaoCancelavel,
+         RecursoNaoEncontrado,
+@@ -28,7 +30,9 @@
+     from persistencia.repositorios.maquina_repository import MaquinaRepository
+     from persistencia.repositorios.pedidos_repository import PedidosRepository
+     from negocio.erros import (
++        CapacidadeExcedida,
+         CreditoInsuficiente,
++        EstoqueInsuficiente,
+         MaquinaIndisponivel,
+         PedidoNaoCancelavel,
+         RecursoNaoEncontrado,
+@@ -226,7 +230,7 @@
+                 )
+             ]
+             if faltantes:
+-                raise MaquinaIndisponivel(
++                raise EstoqueInsuficiente(
+                     "Estoque insuficiente: " + ", ".join(faltantes) + "."
+                 )
+             if maquina["credito"] < produto["preco"]:
+@@ -265,9 +269,8 @@
+             _estado(maquina["estado"]).cancelar_pedido()
+             self.pedidos.cancelar(conexao, pedido_id)
+             self.maquina.atualizar_estado(conexao, "PRONTA")
++            # RN05: o estorno é integral. O limite de R$ 50 vale só para inserção (RN01).
+             credito = maquina["credito"] + pedido["preco"]
+-            if credito > LIMITE_CREDITO:
+-                credito = LIMITE_CREDITO
+             self.maquina.atualizar_credito(conexao, credito)
+             self.credito.registrar(
+                 conexao,
+@@ -321,7 +324,7 @@
+             if item is None:
+                 raise RecursoNaoEncontrado("Item de estoque não encontrado.")
+             if item["quantidade"] + quantidade > item["capacidade_maxima"]:
+-                raise ValueError("A quantidade excede a capacidade máxima do item.")
++                raise CapacidadeExcedida()
+             self.estoque.reabastecer(conexao, item_id, quantidade)
+             return self.estoque.buscar_id(conexao, item_id)
+ 
+--- a/endpoints/endpoints.py
++++ b/endpoints/endpoints.py
+@@ -11,8 +11,10 @@
+ try:
+     from ..config import OPERATOR_PASSWORD, OPERATOR_USERNAME
+     from ..negocio.erros import (
++        CapacidadeExcedida,
+         CreditoInsuficiente,
+         ErroNegocio,
++        EstoqueInsuficiente,
+         MaquinaIndisponivel,
+         MaquinaOcupada,
+         MaquinaForaDeManutencao,
+@@ -24,8 +26,10 @@
+ except ImportError:
+     from config import OPERATOR_PASSWORD, OPERATOR_USERNAME
+     from negocio.erros import (
++        CapacidadeExcedida,
+         CreditoInsuficiente,
+         ErroNegocio,
++        EstoqueInsuficiente,
+         MaquinaIndisponivel,
+         MaquinaOcupada,
+         MaquinaForaDeManutencao,
+@@ -116,6 +120,13 @@
+     return obter_service(request).listar_estoque()
+ 
+ 
++@router.get("/operador/estoque")
++def listar_estoque_operador(
++    request: Request, _: bool = Depends(operador_autenticado)
++):
++    return obter_service(request).listar_estoque()
++
++
+ @router.post("/operador/estoque/{item_id}/reabastecer")
+ def reabastecer(
+     item_id: int,
+@@ -201,7 +212,7 @@
+ 
+ 
+ async def tratar_erro_validacao(_, erro: ValueError):
+-    return JSONResponse(status_code=422, content={"detail": str(erro)})
++    return JSONResponse(status_code=400, content={"detail": str(erro)})
+ 
+ 
+ async def tratar_erro_pydantic(_, erro: RequestValidationError):
+@@ -211,7 +222,7 @@
+         for erro_item in erro.errors()
+     ]
+     return JSONResponse(
+-        status_code=422,
++        status_code=400,
+         content={"detail": detalhes},
+     )
+ 
+@@ -220,8 +231,12 @@
+     status = 400
+     if isinstance(erro, (MaquinaOcupada, PedidoNaoCancelavel,
+                          MaquinaForaDeManutencao, TransicaoInvalida,
+-                         CreditoInsuficiente)):
++                         EstoqueInsuficiente)):
+         status = 409
++    elif isinstance(erro, CreditoInsuficiente):
++        status = 402
++    elif isinstance(erro, CapacidadeExcedida):
++        status = 422
+     elif isinstance(erro, MaquinaIndisponivel):
+         status = 503
+     elif isinstance(erro, RecursoNaoEncontrado):

@@ -11,8 +11,10 @@ from pydantic import BaseModel, Field
 try:
     from ..config import OPERATOR_PASSWORD, OPERATOR_USERNAME
     from ..negocio.erros import (
+        CapacidadeExcedida,
         CreditoInsuficiente,
         ErroNegocio,
+        EstoqueInsuficiente,
         MaquinaIndisponivel,
         MaquinaOcupada,
         MaquinaForaDeManutencao,
@@ -24,8 +26,10 @@ try:
 except ImportError:
     from config import OPERATOR_PASSWORD, OPERATOR_USERNAME
     from negocio.erros import (
+        CapacidadeExcedida,
         CreditoInsuficiente,
         ErroNegocio,
+        EstoqueInsuficiente,
         MaquinaIndisponivel,
         MaquinaOcupada,
         MaquinaForaDeManutencao,
@@ -116,6 +120,13 @@ def listar_estoque(request: Request):
     return obter_service(request).listar_estoque()
 
 
+@router.get("/operador/estoque")
+def listar_estoque_operador(
+    request: Request, _: bool = Depends(operador_autenticado)
+):
+    return obter_service(request).listar_estoque()
+
+
 @router.post("/operador/estoque/{item_id}/reabastecer")
 def reabastecer(
     item_id: int,
@@ -201,7 +212,7 @@ def relatorio(
 
 
 async def tratar_erro_validacao(_, erro: ValueError):
-    return JSONResponse(status_code=422, content={"detail": str(erro)})
+    return JSONResponse(status_code=400, content={"detail": str(erro)})
 
 
 async def tratar_erro_pydantic(_, erro: RequestValidationError):
@@ -211,7 +222,7 @@ async def tratar_erro_pydantic(_, erro: RequestValidationError):
         for erro_item in erro.errors()
     ]
     return JSONResponse(
-        status_code=422,
+        status_code=400,
         content={"detail": detalhes},
     )
 
@@ -220,8 +231,12 @@ async def tratar_erro_negocio(_, erro: ErroNegocio):
     status = 400
     if isinstance(erro, (MaquinaOcupada, PedidoNaoCancelavel,
                          MaquinaForaDeManutencao, TransicaoInvalida,
-                         CreditoInsuficiente)):
+                         EstoqueInsuficiente)):
         status = 409
+    elif isinstance(erro, CreditoInsuficiente):
+        status = 402
+    elif isinstance(erro, CapacidadeExcedida):
+        status = 422
     elif isinstance(erro, MaquinaIndisponivel):
         status = 503
     elif isinstance(erro, RecursoNaoEncontrado):

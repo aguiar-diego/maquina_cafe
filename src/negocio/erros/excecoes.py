@@ -46,3 +46,13 @@ class RecursoNaoEncontrado(ErroNegocio):
 class CreditoInsuficiente(ErroNegocio):
     codigo = "CREDITO_INSUFICIENTE"
     mensagem_padrao = "Crédito insuficiente para este produto."
+
+
+class EstoqueInsuficiente(ErroNegocio):  # 409
+    codigo = "ESTOQUE_INSUFICIENTE"
+    mensagem_padrao = "Estoque ou copo insuficiente para preparar a bebida."
+
+
+class CapacidadeExcedida(ErroNegocio):  # 422
+    codigo = "CAPACIDADE_EXCEDIDA"
+    mensagem_padrao = "A quantidade excede a capacidade máxima do reservatório."

@@ -38,7 +38,7 @@ class EstoqueRepository:
         cursor = conexao.cursor()
         try:
             cursor.execute(
-                "UPDATE estoque SET quantidade = %s, alerta = (%s <= limite_alerta) "
+                "UPDATE estoque SET quantidade = %s, alerta = (%s < limite_alerta) "
                 "WHERE id = %s",
                 (quantidade, quantidade, item_id),
             )
@@ -50,7 +50,7 @@ class EstoqueRepository:
         try:
             cursor.execute(
                 "UPDATE estoque SET quantidade = quantidade + %s, "
-                "alerta = (quantidade <= limite_alerta) WHERE id = %s",
+                "alerta = (quantidade < limite_alerta) WHERE id = %s",
                 (quantidade, item_id),
             )
         finally:

@@ -1,87 +1,146 @@
--- MySQL dump 10.13  Distrib 8.4.13, for Linux (x86_64)
---
--- Host: localhost    Database: maquina_cafe
--- ------------------------------------------------------
--- Server version	8.4.13
+CREATE DATABASE IF NOT EXISTS maquina_cafe
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE maquina_cafe;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8mb4 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+CREATE TABLE IF NOT EXISTS cardapio (
+  id INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  preco DECIMAL(10,2) NOT NULL,
+  tempo_preparo_s INT NOT NULL,
+  agua_ml INT NOT NULL DEFAULT 0,
+  cafe_g INT NOT NULL DEFAULT 0,
+  leite_ml INT NOT NULL DEFAULT 0,
+  chocolate_g INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Current Database: `maquina_cafe`
---
+CREATE TABLE IF NOT EXISTS estoque (
+  id INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  quantidade INT NOT NULL DEFAULT 0,
+  alerta TINYINT(1) NOT NULL DEFAULT 0,
+  unidade VARCHAR(20) NOT NULL DEFAULT 'unidade',
+  capacidade_maxima INT NOT NULL DEFAULT 1000,
+  limite_alerta INT NOT NULL DEFAULT 10,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_estoque_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `maquina_cafe` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+CREATE TABLE IF NOT EXISTS maquina (
+  id INT NOT NULL,
+  credito DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  estado VARCHAR(30) NOT NULL DEFAULT 'PRONTA',
+  preparos_desde_limpeza INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-USE `maquina_cafe`;
+CREATE TABLE IF NOT EXISTS pedidos (
+  id INT NOT NULL AUTO_INCREMENT,
+  produto_id INT NOT NULL,
+  nome_produto VARCHAR(100) NOT NULL,
+  quantidade_acucar INT NOT NULL DEFAULT 0,
+  preco DECIMAL(10,2) NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'EM_PREPARO',
+  data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  previsao_termino DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY ix_pedidos_status (status),
+  KEY ix_pedidos_data_hora (data_hora)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Table structure for table `estoque`
---
+CREATE TABLE IF NOT EXISTS movimentos_credito (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  tipo VARCHAR(20) NOT NULL,
+  valor DECIMAL(10,2) NOT NULL,
+  data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_movimentos_credito_data (data_hora)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-DROP TABLE IF EXISTS `estoque`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `estoque` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `nome` varchar(100) NOT NULL,
-  `quantidade` int NOT NULL DEFAULT '0',
-  `alerta` tinyint(1) NOT NULL DEFAULT '0',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+-- Additively migrate databases created by earlier versions of this project.
+SET @schema_name = DATABASE();
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = @schema_name AND table_name = 'estoque' AND column_name = 'unidade') = 0,
+  'ALTER TABLE estoque ADD COLUMN unidade VARCHAR(20) NOT NULL DEFAULT ''unidade''',
+  'SELECT 1'
+);
+PREPARE migration FROM @ddl; EXECUTE migration; DEALLOCATE PREPARE migration;
 
---
--- Table structure for table `maquina`
---
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = @schema_name AND table_name = 'estoque' AND column_name = 'capacidade_maxima') = 0,
+  'ALTER TABLE estoque ADD COLUMN capacidade_maxima INT NOT NULL DEFAULT 1000',
+  'SELECT 1'
+);
+PREPARE migration FROM @ddl; EXECUTE migration; DEALLOCATE PREPARE migration;
 
-DROP TABLE IF EXISTS `maquina`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `maquina` (
-  `id` int NOT NULL,
-  `credito` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `estado` varchar(30) NOT NULL DEFAULT 'PRONTA',
-  `preparos_desde_limpeza` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = @schema_name AND table_name = 'estoque' AND column_name = 'limite_alerta') = 0,
+  'ALTER TABLE estoque ADD COLUMN limite_alerta INT NOT NULL DEFAULT 10',
+  'SELECT 1'
+);
+PREPARE migration FROM @ddl; EXECUTE migration; DEALLOCATE PREPARE migration;
 
---
--- Table structure for table `pedidos`
---
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.statistics
+   WHERE table_schema = @schema_name AND table_name = 'estoque'
+     AND index_name = 'uq_estoque_nome') = 0,
+  'CREATE UNIQUE INDEX uq_estoque_nome ON estoque (nome)',
+  'SELECT 1'
+);
+PREPARE migration FROM @ddl; EXECUTE migration; DEALLOCATE PREPARE migration;
 
-DROP TABLE IF EXISTS `pedidos`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `pedidos` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `produto_id` int NOT NULL,
-  `nome_produto` varchar(100) NOT NULL,
-  `quantidade_acucar` int NOT NULL DEFAULT '0',
-  `preco` decimal(10,2) NOT NULL,
-  `status` varchar(30) NOT NULL DEFAULT 'EM_PREPARO',
-  `data_hora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `previsao_termino` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+INSERT IGNORE INTO maquina (id, credito, estado, preparos_desde_limpeza)
+VALUES (1, 0.00, 'PRONTA', 0);
 
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+INSERT IGNORE INTO estoque
+  (nome, quantidade, alerta, unidade, capacidade_maxima, limite_alerta)
+VALUES
+  ('agua', 2000, 0, 'ml', 2000, 400),
+  ('cafe', 500, 0, 'g', 500, 100),
+  ('leite', 1000, 0, 'ml', 1000, 200),
+  ('chocolate', 400, 0, 'g', 400, 80),
+  ('acucar', 300, 0, 'g', 300, 60),
+  ('copos', 50, 0, 'unidade', 50, 10);
 
--- Dump completed on 2026-12-03  2:47:32
+-- Corrige um seed legado aditivo sem substituir consumos ou reabastecimentos atuais.
+UPDATE estoque
+SET quantidade = 2000, capacidade_maxima = 2000, limite_alerta = 400,
+    unidade = 'ml', alerta = 0
+WHERE nome = 'agua' AND quantidade = 0 AND capacidade_maxima = 20000;
+
+UPDATE estoque
+SET quantidade = 500, capacidade_maxima = 500, limite_alerta = 100,
+    unidade = 'g', alerta = 0
+WHERE nome = 'cafe' AND quantidade = 0 AND capacidade_maxima = 2000;
+
+UPDATE estoque
+SET quantidade = 1000, capacidade_maxima = 1000, limite_alerta = 200,
+    unidade = 'ml', alerta = 0
+WHERE nome = 'leite' AND quantidade = 0 AND capacidade_maxima = 10000;
+
+UPDATE estoque
+SET quantidade = 400, capacidade_maxima = 400, limite_alerta = 80,
+    unidade = 'g', alerta = 0
+WHERE nome = 'chocolate' AND quantidade = 0 AND capacidade_maxima = 2000;
+
+UPDATE estoque
+SET quantidade = 300, capacidade_maxima = 300, limite_alerta = 60,
+    unidade = 'g', alerta = 0
+WHERE nome = 'acucar' AND quantidade = 0 AND capacidade_maxima = 2000;
+
+UPDATE estoque
+SET quantidade = 50, capacidade_maxima = 50, limite_alerta = 10,
+    unidade = 'unidade', alerta = 0
+WHERE nome = 'copos' AND quantidade = 0 AND capacidade_maxima = 500;
+
+INSERT IGNORE INTO cardapio
+  (id, nome, preco, tempo_preparo_s, agua_ml, cafe_g, leite_ml, chocolate_g)
+VALUES
+  (1, 'cafe_expresso', 4.00, 5, 40, 8, 0, 0),
+  (2, 'cafe_longo', 4.50, 8, 120, 8, 0, 0),
+  (3, 'cafe_com_leite', 6.00, 10, 40, 8, 150, 0),
+  (4, 'cappuccino', 6.50, 12, 40, 8, 100, 5),
+  (5, 'chocolate_quente', 7.00, 12, 50, 0, 120, 30);

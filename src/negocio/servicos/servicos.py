@@ -10,7 +10,9 @@ try:
     from ...persistencia.repositorios.maquina_repository import MaquinaRepository
     from ...persistencia.repositorios.pedidos_repository import PedidosRepository
     from ..erros import (
+        CapacidadeExcedida,
         CreditoInsuficiente,
+        EstoqueInsuficiente,
         MaquinaIndisponivel,
         PedidoNaoCancelavel,
         RecursoNaoEncontrado,
@@ -28,7 +30,9 @@ except ImportError:
     from persistencia.repositorios.maquina_repository import MaquinaRepository
     from persistencia.repositorios.pedidos_repository import PedidosRepository
     from negocio.erros import (
+        CapacidadeExcedida,
         CreditoInsuficiente,
+        EstoqueInsuficiente,
         MaquinaIndisponivel,
         PedidoNaoCancelavel,
         RecursoNaoEncontrado,
@@ -226,7 +230,7 @@ class CafeService:
                 )
             ]
             if faltantes:
-                raise MaquinaIndisponivel(
+                raise EstoqueInsuficiente(
                     "Estoque insuficiente: " + ", ".join(faltantes) + "."
                 )
             if maquina["credito"] < produto["preco"]:
@@ -265,9 +269,8 @@ class CafeService:
             _estado(maquina["estado"]).cancelar_pedido()
             self.pedidos.cancelar(conexao, pedido_id)
             self.maquina.atualizar_estado(conexao, "PRONTA")
+            # RN05: o estorno é integral. O limite de R$ 50 vale só para inserção (RN01).
             credito = maquina["credito"] + pedido["preco"]
-            if credito > LIMITE_CREDITO:
-                credito = LIMITE_CREDITO
             self.maquina.atualizar_credito(conexao, credito)
             self.credito.registrar(
                 conexao,
@@ -321,7 +324,7 @@ class CafeService:
             if item is None:
                 raise RecursoNaoEncontrado("Item de estoque não encontrado.")
             if item["quantidade"] + quantidade > item["capacidade_maxima"]:
-                raise ValueError("A quantidade excede a capacidade máxima do item.")
+                raise CapacidadeExcedida()
             self.estoque.reabastecer(conexao, item_id, quantidade)
             return self.estoque.buscar_id(conexao, item_id)
 

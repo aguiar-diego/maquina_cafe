@@ -7,6 +7,8 @@ from .excecoes import (
     MaquinaForaDeManutencao,
     RecursoNaoEncontrado,
     CreditoInsuficiente,
+    EstoqueInsuficiente,
+    CapacidadeExcedida,
 )
 
 __all__ = [
@@ -18,4 +20,6 @@ __all__ = [
     "MaquinaForaDeManutencao",
     "RecursoNaoEncontrado",
     "CreditoInsuficiente",
+    "EstoqueInsuficiente",
+    "CapacidadeExcedida",
 ]
