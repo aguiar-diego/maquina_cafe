@@ -12,6 +12,11 @@ CREATE TABLE IF NOT EXISTS cardapio (
   leite_ml INT NOT NULL DEFAULT 0,
   chocolate_g INT NOT NULL DEFAULT 0,
   PRIMARY KEY (id)
+  ,CONSTRAINT ck_cardapio_preco CHECK (preco > 0)
+  ,CONSTRAINT ck_cardapio_tempo CHECK (tempo_preparo_s >= 0)
+  ,CONSTRAINT ck_cardapio_insumos CHECK (
+    agua_ml >= 0 AND cafe_g >= 0 AND leite_ml >= 0 AND chocolate_g >= 0
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS estoque (
@@ -23,7 +28,10 @@ CREATE TABLE IF NOT EXISTS estoque (
   capacidade_maxima INT NOT NULL DEFAULT 1000,
   limite_alerta INT NOT NULL DEFAULT 10,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_estoque_nome (nome)
+  UNIQUE KEY uq_estoque_nome (nome),
+  CONSTRAINT ck_estoque_quantidade CHECK (quantidade >= 0),
+  CONSTRAINT ck_estoque_capacidade CHECK (capacidade_maxima >= 0),
+  CONSTRAINT ck_estoque_limite CHECK (limite_alerta >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS maquina (
@@ -31,7 +39,12 @@ CREATE TABLE IF NOT EXISTS maquina (
   credito DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   estado VARCHAR(30) NOT NULL DEFAULT 'PRONTA',
   preparos_desde_limpeza INT NOT NULL DEFAULT 0,
-  PRIMARY KEY (id)
+  PRIMARY KEY (id),
+  CONSTRAINT ck_maquina_credito CHECK (credito >= 0),
+  CONSTRAINT ck_maquina_estado CHECK (
+    estado IN ('PRONTA', 'PREPARANDO', 'AGUARDANDO_LIMPEZA', 'MANUTENCAO')
+  ),
+  CONSTRAINT ck_maquina_preparos CHECK (preparos_desde_limpeza >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS pedidos (
@@ -43,9 +56,17 @@ CREATE TABLE IF NOT EXISTS pedidos (
   status VARCHAR(30) NOT NULL DEFAULT 'EM_PREPARO',
   data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   previsao_termino DATETIME DEFAULT NULL,
+  data_conclusao DATETIME DEFAULT NULL,
   PRIMARY KEY (id),
   KEY ix_pedidos_status (status),
-  KEY ix_pedidos_data_hora (data_hora)
+  KEY ix_pedidos_data_hora (data_hora),
+  CONSTRAINT ck_pedidos_acucar CHECK (quantidade_acucar BETWEEN 0 AND 3),
+  CONSTRAINT ck_pedidos_preco CHECK (preco >= 0),
+  CONSTRAINT ck_pedidos_status CHECK (
+    status IN ('EM_PREPARO', 'CONCLUIDO', 'CANCELADO')
+  ),
+  CONSTRAINT fk_pedidos_cardapio
+    FOREIGN KEY (produto_id) REFERENCES cardapio(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS movimentos_credito (
@@ -59,6 +80,23 @@ CREATE TABLE IF NOT EXISTS movimentos_credito (
 
 -- Additively migrate databases created by earlier versions of this project.
 SET @schema_name = DATABASE();
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = @schema_name AND table_name = 'pedidos' AND column_name = 'data_conclusao') = 0,
+  'ALTER TABLE pedidos ADD COLUMN data_conclusao DATETIME DEFAULT NULL',
+  'SELECT 1'
+);
+PREPARE migration FROM @ddl; EXECUTE migration; DEALLOCATE PREPARE migration;
+
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.statistics
+   WHERE table_schema = @schema_name AND table_name = 'pedidos'
+     AND index_name = 'ix_pedidos_data_conclusao') = 0,
+  'CREATE INDEX ix_pedidos_data_conclusao ON pedidos (data_conclusao)',
+  'SELECT 1'
+);
+PREPARE migration FROM @ddl; EXECUTE migration; DEALLOCATE PREPARE migration;
+
 SET @ddl = IF(
   (SELECT COUNT(*) FROM information_schema.columns
    WHERE table_schema = @schema_name AND table_name = 'estoque' AND column_name = 'unidade') = 0,

@@ -261,8 +261,15 @@ class Maquina:
     # --- relógio simulado -----------------------------------------------
     def esperar(self, segundos):
         """Faz passar `segundos` para os pedidos: desloca data_hora e previsao_termino para o passado."""
-        sql("UPDATE pedidos SET data_hora = DATE_SUB(data_hora, INTERVAL %s SECOND), "
-            "previsao_termino = DATE_SUB(previsao_termino, INTERVAL %s SECOND)", (int(segundos), int(segundos)))
+        sql(
+            "UPDATE pedidos SET "
+            "data_hora = DATE_SUB(data_hora, INTERVAL %s SECOND), "
+            "previsao_termino = DATE_SUB(previsao_termino, INTERVAL %s SECOND), "
+            "data_conclusao = CASE "
+            "WHEN data_conclusao IS NULL THEN NULL "
+            "ELSE DATE_SUB(data_conclusao, INTERVAL %s SECOND) END",
+            (int(segundos), int(segundos), int(segundos)),
+        )
 
     def recuar_dias(self, dias):
         self.esperar(dias * 86400)
