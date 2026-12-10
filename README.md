@@ -193,17 +193,6 @@ pytest -q
 
 A suíte recria o banco isolado `maquina_cafe_teste`. Ela não deve usar o banco configurado em `DB_NAME` como banco real.
 
-### 10. Configurar o interpretador no VS Code/Pylance
-
-No VS Code:
-
-1. abra a pasta raiz do repositório;
-2. execute `Python: Select Interpreter`;
-3. selecione `.venv/bin/python` no Linux/macOS ou `.venv\Scripts\python.exe` no Windows.
-4. abra novamente um arquivo Python e confirme a lista de imports.
-
-Isso evita diagnósticos como `Import "fastapi" could not be resolved` quando o Pylance está conectado ao Python do sistema em vez do ambiente virtual.
-
 ## Visão geral
 
 O projeto é uma API REST feita em FastAPI para operar uma máquina de café. Os dados são persistidos em MySQL e organizados em quatro camadas principais:
