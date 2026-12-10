@@ -1,5 +1,4 @@
 from ..erros import MaquinaIndisponivel, TransicaoInvalida
-
 from .estado import EstadoMaquina
 
 

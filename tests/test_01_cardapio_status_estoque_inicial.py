@@ -1,6 +1,6 @@
 """Cardápio, status inicial e estado inicial dos reservatórios (seção 2 do enunciado, RN10)."""
-import pytest
 
+import pytest
 from suporte import ALERTA, CAMPO_TEMPO, ESTOQUE_INICIAL, PRODUTOS
 
 
@@ -10,9 +10,11 @@ def test_cardapio_tem_exatamente_as_cinco_bebidas(m):
 
 @pytest.mark.parametrize("pid", sorted(PRODUTOS))
 def test_cardapio_preco_e_tempo_de_cada_bebida(m, pid):
-    _, preco, tempo, *_ = PRODUTOS[pid]      # o formato do nome (ex.: cafe_expresso) é livre
+    _, preco, tempo, *_ = PRODUTOS[
+        pid
+    ]  # o formato do nome (ex.: cafe_expresso) é livre
     p = m.produtos()[pid]
-    assert p["nome"]                          # só exige que exista um nome
+    assert p["nome"]  # só exige que exista um nome
     assert p["preco"] == pytest.approx(preco)
     assert p[CAMPO_TEMPO] == tempo
 
@@ -47,4 +49,11 @@ def test_reservatorios_iniciam_cheios_e_sem_alerta(m):
 
 def test_especificacao_dos_limites_de_alerta_usada_nos_testes():
     # Sanidade da própria especificação (evita typo nas constantes de suporte.py).
-    assert ALERTA == {"agua": 400, "cafe": 100, "leite": 200, "chocolate": 80, "acucar": 60, "copos": 10}
+    assert ALERTA == {
+        "agua": 400,
+        "cafe": 100,
+        "leite": 200,
+        "chocolate": 80,
+        "acucar": 60,
+        "copos": 10,
+    }

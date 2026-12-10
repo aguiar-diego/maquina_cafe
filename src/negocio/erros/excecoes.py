@@ -4,6 +4,7 @@ Não conhecem HTTP. O tratador de erros em endpoints/ converte o atributo
 `codigo` no status HTTP correspondente.
 """
 
+
 class ErroNegocio(Exception):
     codigo = "ERRO_NEGOCIO"
     mensagem_padrao = "Erro de negócio."

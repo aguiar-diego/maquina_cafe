@@ -3,8 +3,8 @@ class MaquinaRepository:
         cursor = conexao.cursor(dictionary=True)
         try:
             cursor.execute(
-                "SELECT * FROM maquina WHERE id = 1" +
-                (" FOR UPDATE" if bloquear else "")
+                "SELECT * FROM maquina WHERE id = 1"
+                + (" FOR UPDATE" if bloquear else "")
             )
             return cursor.fetchone()
         finally:
@@ -14,9 +14,7 @@ class MaquinaRepository:
         cursor = conexao.cursor()
         try:
             if preparos is None:
-                cursor.execute(
-                    "UPDATE maquina SET estado = %s WHERE id = 1", (estado,)
-                )
+                cursor.execute("UPDATE maquina SET estado = %s WHERE id = 1", (estado,))
             else:
                 cursor.execute(
                     "UPDATE maquina SET estado = %s, "
@@ -29,8 +27,6 @@ class MaquinaRepository:
     def atualizar_credito(self, conexao, credito):
         cursor = conexao.cursor()
         try:
-            cursor.execute(
-                "UPDATE maquina SET credito = %s WHERE id = 1", (credito,)
-            )
+            cursor.execute("UPDATE maquina SET credito = %s WHERE id = 1", (credito,))
         finally:
             cursor.close()

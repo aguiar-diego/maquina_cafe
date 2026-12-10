@@ -15,9 +15,9 @@ try:
         CreditoInsuficiente,
         ErroNegocio,
         EstoqueInsuficiente,
+        MaquinaForaDeManutencao,
         MaquinaIndisponivel,
         MaquinaOcupada,
-        MaquinaForaDeManutencao,
         PedidoNaoCancelavel,
         RecursoNaoEncontrado,
         TransicaoInvalida,
@@ -30,9 +30,9 @@ except ImportError:
         CreditoInsuficiente,
         ErroNegocio,
         EstoqueInsuficiente,
+        MaquinaForaDeManutencao,
         MaquinaIndisponivel,
         MaquinaOcupada,
-        MaquinaForaDeManutencao,
         PedidoNaoCancelavel,
         RecursoNaoEncontrado,
         TransicaoInvalida,
@@ -74,7 +74,9 @@ def operador_autenticado(
     authorization: str | None = Header(default=None),
 ):
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Autenticação de operador necessária.")
+        raise HTTPException(
+            status_code=401, detail="Autenticação de operador necessária."
+        )
     token = authorization[7:]
     esperado = getattr(request.app.state, "operator_token", "")
     token_bytes = token.encode("utf-8")
@@ -127,9 +129,7 @@ def listar_estoque(request: Request):
 
 
 @router.get("/operador/estoque")
-def listar_estoque_operador(
-    request: Request, _: bool = Depends(operador_autenticado)
-):
+def listar_estoque_operador(request: Request, _: bool = Depends(operador_autenticado)):
     return obter_service(request).listar_estoque()
 
 
@@ -186,24 +186,18 @@ def consultar_maquina(request: Request):
 
 
 @router.post("/operador/manutencao/entrar")
-def entrar_manutencao(
-    request: Request, _: bool = Depends(operador_autenticado)
-):
+def entrar_manutencao(request: Request, _: bool = Depends(operador_autenticado)):
     return obter_service(request).entrar_manutencao()
 
 
 @router.post("/operador/manutencao/sair")
-def sair_manutencao(
-    request: Request, _: bool = Depends(operador_autenticado)
-):
+def sair_manutencao(request: Request, _: bool = Depends(operador_autenticado)):
     return obter_service(request).sair_manutencao()
 
 
 @router.post("/operador/limpeza")
 @router.post("/operador/manutencao/limpeza")
-def registrar_limpeza(
-    request: Request, _: bool = Depends(operador_autenticado)
-):
+def registrar_limpeza(request: Request, _: bool = Depends(operador_autenticado)):
     return obter_service(request).registrar_limpeza()
 
 
@@ -223,8 +217,11 @@ async def tratar_erro_validacao(_, erro: ValueError):
 
 async def tratar_erro_pydantic(_, erro: RequestValidationError):
     detalhes = [
-        {chave: valor for chave, valor in erro_item.items()
-         if chave not in {"input", "ctx"}}
+        {
+            chave: valor
+            for chave, valor in erro_item.items()
+            if chave not in {"input", "ctx"}
+        }
         for erro_item in erro.errors()
     ]
     return JSONResponse(
@@ -235,9 +232,16 @@ async def tratar_erro_pydantic(_, erro: RequestValidationError):
 
 async def tratar_erro_negocio(_, erro: ErroNegocio):
     status = 400
-    if isinstance(erro, (MaquinaOcupada, PedidoNaoCancelavel,
-                         MaquinaForaDeManutencao, TransicaoInvalida,
-                         EstoqueInsuficiente)):
+    if isinstance(
+        erro,
+        (
+            MaquinaOcupada,
+            PedidoNaoCancelavel,
+            MaquinaForaDeManutencao,
+            TransicaoInvalida,
+            EstoqueInsuficiente,
+        ),
+    ):
         status = 409
     elif isinstance(erro, CreditoInsuficiente):
         status = 402

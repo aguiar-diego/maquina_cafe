@@ -1,21 +1,28 @@
-import uvicorn
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
 try:
-    from .persistencia.conexao import criar_pool, fechar_pool, inicializar_banco
     from .endpoints.endpoints import (
-        router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
+        router,
+        tratar_erro_negocio,
+        tratar_erro_pydantic,
+        tratar_erro_validacao,
     )
     from .negocio.erros import ErroNegocio
+    from .persistencia.conexao import criar_pool, fechar_pool, inicializar_banco
 except ImportError:
-    from persistencia.conexao import criar_pool, fechar_pool, inicializar_banco
     from endpoints.endpoints import (
-        router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
+        router,
+        tratar_erro_negocio,
+        tratar_erro_pydantic,
+        tratar_erro_validacao,
     )
     from negocio.erros import ErroNegocio
+    from persistencia.conexao import criar_pool, fechar_pool, inicializar_banco
 
 
 @asynccontextmanager
@@ -27,6 +34,7 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         fechar_pool(pool)
+
 
 app = FastAPI(title="API Máquina de Café", lifespan=lifespan)
 
@@ -72,5 +80,5 @@ if __name__ == "__main__":
         host="127.0.0.1",
         port=8000,
         app_dir=str(Path(__file__).resolve().parent),
-        reload=True
+        reload=True,
     )

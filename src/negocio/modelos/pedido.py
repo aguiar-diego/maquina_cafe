@@ -9,6 +9,7 @@ except ImportError:
     from negocio.modelos.bebida import Bebida
     from negocio.modelos.status_pedido_enum import StatusPedido
 
+
 @dataclass
 class Pedido:
     id: int

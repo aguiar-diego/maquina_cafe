@@ -1,5 +1,4 @@
 from ..erros import MaquinaOcupada, TransicaoInvalida
-
 from .estado import EstadoMaquina
 
 

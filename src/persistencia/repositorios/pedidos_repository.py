@@ -2,9 +2,7 @@ class PedidosRepository:
     def listar(self, conexao):
         cursor = conexao.cursor(dictionary=True)
         try:
-            cursor.execute(
-                "SELECT * FROM pedidos ORDER BY id DESC"
-            )
+            cursor.execute("SELECT * FROM pedidos ORDER BY id DESC")
             return cursor.fetchall()
         finally:
             cursor.close()
@@ -13,8 +11,8 @@ class PedidosRepository:
         cursor = conexao.cursor(dictionary=True)
         try:
             cursor.execute(
-                "SELECT * FROM pedidos WHERE id = %s" +
-                (" FOR UPDATE" if bloquear else ""),
+                "SELECT * FROM pedidos WHERE id = %s"
+                + (" FOR UPDATE" if bloquear else ""),
                 (pedido_id,),
             )
             return cursor.fetchone()
@@ -26,8 +24,7 @@ class PedidosRepository:
         try:
             cursor.execute(
                 "SELECT * FROM pedidos WHERE status = 'EM_PREPARO' "
-                "ORDER BY id DESC LIMIT 1" +
-                (" FOR UPDATE" if bloquear else "")
+                "ORDER BY id DESC LIMIT 1" + (" FOR UPDATE" if bloquear else "")
             )
             return cursor.fetchone()
         finally:
@@ -43,7 +40,10 @@ class PedidosRepository:
                 "VALUES (%s, %s, %s, %s, 'EM_PREPARO', NOW(), "
                 "DATE_ADD(NOW(), INTERVAL %s SECOND), NULL)",
                 (
-                    produto["id"], produto["nome"], acucar, produto["preco"],
+                    produto["id"],
+                    produto["nome"],
+                    acucar,
+                    produto["preco"],
                     produto["tempo_preparo_s"],
                 ),
             )

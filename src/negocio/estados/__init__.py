@@ -1,8 +1,8 @@
-from .estado import EstadoMaquina
-from .pronta import Pronta
-from .preparando import Preparando
 from .aguardando_limpeza import AguardandoLimpeza
+from .estado import EstadoMaquina
 from .manutencao import Manutencao
+from .preparando import Preparando
+from .pronta import Pronta
 
 _ESTADOS = {
     "PRONTA": Pronta,
@@ -12,11 +12,11 @@ _ESTADOS = {
 }
 
 __all__ = [
-    "EstadoMaquina",
-    "Pronta",
-    "Preparando",
     "AguardandoLimpeza",
+    "EstadoMaquina",
     "Manutencao",
+    "Preparando",
+    "Pronta",
     "carregar_estado",
 ]
 

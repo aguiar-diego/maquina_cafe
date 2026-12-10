@@ -1,6 +1,6 @@
 """RN01 (crédito) e RN06 (troco)."""
-import pytest
 
+import pytest
 from suporte import COD_CREDITO_INSUF, COD_VALIDACAO, VALORES_ACEITOS, assert_erro
 
 
@@ -26,7 +26,9 @@ def test_rn01_rejeita_valores_nao_aceitos_e_nao_altera_credito(m, invalido):
     assert m.saldo() == pytest.approx(5.00)
 
 
-@pytest.mark.parametrize("corpo", [{}, {"denominacao": None}, {"denominacao": "dez"}, {"valor": 10}])
+@pytest.mark.parametrize(
+    "corpo", [{}, {"denominacao": None}, {"denominacao": "dez"}, {"valor": 10}]
+)
 def test_rn01_rejeita_corpo_malformado(m, corpo):
     assert_erro(m.post("/credito", corpo), COD_VALIDACAO)
     assert m.saldo() == pytest.approx(0.0)
@@ -48,9 +50,9 @@ def test_rn01_nao_permite_ultrapassar_50_reais_e_mantem_saldo(m):
 
 
 def test_rn01_limite_considera_valor_que_estoura_por_pouco(m):
-    for v in (20.00, 20.00, 5.00, 2.00, 2.00):      # 49,00
+    for v in (20.00, 20.00, 5.00, 2.00, 2.00):  # 49,00
         m.inserir(v)
-    r = m.post("/credito", {"denominacao": 2.00})   # 51,00 -> recusa
+    r = m.post("/credito", {"denominacao": 2.00})  # 51,00 -> recusa
     assert r.status in {400, 409, 422}
     assert m.saldo() == pytest.approx(49.00)
     assert m.inserir(1.00) == pytest.approx(50.00)  # 50,00 exato é permitido
@@ -68,7 +70,7 @@ def test_rn06_troco_devolve_todo_o_credito_e_zera(m):
 
 def test_rn06_troco_apos_pedido_devolve_so_a_sobra(m):
     m.inserir(10.00)
-    assert m.pedir(4, 2).status == 201                # cappuccino 6,50
+    assert m.pedir(4, 2).status == 201  # cappuccino 6,50
     r = m.troco()
     assert r.corpo["valor_devolvido"] == pytest.approx(3.50)
     assert r.corpo["credito"] == pytest.approx(0.0)

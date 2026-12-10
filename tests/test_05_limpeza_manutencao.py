@@ -1,6 +1,6 @@
 """RN07 (limpeza obrigatória), RN08 (manutenção) e bloqueio de pedidos por estado."""
-import pytest
 
+import pytest
 from suporte import COD_INDISPONIVEL, assert_erro, assert_regra_violada
 
 
@@ -19,10 +19,12 @@ def test_rn07_30_preparos_concluidos_bloqueiam_a_maquina_para_limpeza(m):
     assert m.preparos() == 30
 
 
-def test_rn07_gatilho_so_ocorre_ao_concluir_o_30o_enquanto_prepara_continua_preparando(m):
+def test_rn07_gatilho_so_ocorre_ao_concluir_o_30o_enquanto_prepara_continua_preparando(
+    m,
+):
     m.comprar_varios(29)
     m.inserir(10.00)
-    m.pedir(1)                                        # 30º em andamento
+    m.pedir(1)  # 30º em andamento
     assert m.estado() == "PREPARANDO"
     m.esperar(6)
     assert m.estado() == "AGUARDANDO_LIMPEZA"
@@ -32,7 +34,7 @@ def test_rn07_aguardando_limpeza_bloqueia_pedidos_com_503(m):
     m.levar_ate_limpeza()
     m.inserir(10.00)
     assert_erro(m.pedir(1), COD_INDISPONIVEL)
-    assert m.saldo() == pytest.approx(10.00)          # nada debitado
+    assert m.saldo() == pytest.approx(10.00)  # nada debitado
 
 
 def test_rn07_aguardando_limpeza_ainda_permite_inserir_credito_e_pedir_troco(m):
@@ -59,7 +61,7 @@ def test_rn07_limpeza_zera_o_contador_proximo_bloqueio_so_apos_mais_30(m):
     m.sair_manutencao()
     m.reabastecer_tudo()
     m.comprar_varios(29)
-    assert m.estado() == "PRONTA"                     # se o contador não zerasse, já bloquearia
+    assert m.estado() == "PRONTA"  # se o contador não zerasse, já bloquearia
     m.comprar(1)
     assert m.estado() == "AGUARDANDO_LIMPEZA"
 
@@ -121,7 +123,7 @@ def test_rn08_sair_da_manutencao_sem_limpar_volta_a_aguardando_limpeza(m):
 
 def test_rn08_manutencao_bloqueia_pedidos_com_503_mesmo_sem_credito(m):
     m.entrar_manutencao()
-    assert_erro(m.pedir(1), COD_INDISPONIVEL)         # estado é checado antes do crédito
+    assert_erro(m.pedir(1), COD_INDISPONIVEL)  # estado é checado antes do crédito
     m.inserir(10.00)
     assert_erro(m.pedir(1), COD_INDISPONIVEL)
     assert m.saldo() == pytest.approx(10.00)

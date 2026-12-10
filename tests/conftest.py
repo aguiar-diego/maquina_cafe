@@ -1,5 +1,4 @@
 import pytest
-
 import suporte
 from suporte import Maquina
 

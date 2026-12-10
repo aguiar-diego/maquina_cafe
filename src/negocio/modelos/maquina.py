@@ -6,6 +6,7 @@ try:
 except ImportError:
     from negocio.estados.estado import EstadoMaquina
 
+
 @dataclass
 class Maquina:
     credito: Decimal

@@ -7,4 +7,3 @@ class Pronta(EstadoMaquina):
 
     def entrar_manutencao(self) -> str:
         return "MANUTENCAO"
- 

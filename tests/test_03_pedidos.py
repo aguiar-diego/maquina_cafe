@@ -1,10 +1,19 @@
 """RN02 (aceite), RN03 (cobrança/consumo), RN04 (preparo) e validações de /pedidos."""
+
 from datetime import datetime, timedelta
 
 import pytest
-
-from suporte import (COD_CREDITO_INSUF, COD_ESTOQUE_INSUF, COD_NAO_ENCONTRADO, COD_OCUPADA,
-                     COD_VALIDACAO, ESTOQUE_INICIAL, PRODUTOS, assert_erro, consumo_esperado)
+from suporte import (
+    COD_CREDITO_INSUF,
+    COD_ESTOQUE_INSUF,
+    COD_NAO_ENCONTRADO,
+    COD_OCUPADA,
+    COD_VALIDACAO,
+    ESTOQUE_INICIAL,
+    PRODUTOS,
+    assert_erro,
+    consumo_esperado,
+)
 
 TODOS = sorted(PRODUTOS)
 
@@ -43,13 +52,22 @@ def test_fluxo_completo_do_enunciado_secao_2_e_5(m):
     assert t.corpo["valor_devolvido"] == pytest.approx(3.50)
     assert t.corpo["credito"] == pytest.approx(0.0)
 
-    assert m.niveis() == {"agua": 1960, "cafe": 492, "leite": 900, "chocolate": 395, "acucar": 290, "copos": 49}
+    assert m.niveis() == {
+        "agua": 1960,
+        "cafe": 492,
+        "leite": 900,
+        "chocolate": 395,
+        "acucar": 290,
+        "copos": 49,
+    }
 
 
 # ---------------------------------------------------------------- RN03: consumo exato
 @pytest.mark.parametrize("acucar", [0, 1, 2, 3])
 @pytest.mark.parametrize("pid", TODOS)
-def test_rn03_consumo_de_estoque_e_debito_de_credito_para_cada_bebida_e_acucar(m, pid, acucar):
+def test_rn03_consumo_de_estoque_e_debito_de_credito_para_cada_bebida_e_acucar(
+    m, pid, acucar
+):
     preco = PRODUTOS[pid][1]
     m.inserir(20.00)
     r = m.pedir(pid, acucar)
@@ -69,22 +87,22 @@ def test_rn03_acucar_e_opcional_e_assume_zero(m):
 
 def test_rn03_sobra_de_credito_permanece_e_serve_para_novo_pedido(m):
     m.inserir(10.00)
-    assert m.pedir(1).status == 201            # 4,00 -> sobra 6,00
+    assert m.pedir(1).status == 201  # 4,00 -> sobra 6,00
     m.esperar(6)
     assert m.saldo() == pytest.approx(6.00)
-    assert m.pedir(3).status == 201            # café com leite 6,00 -> sobra 0
+    assert m.pedir(3).status == 201  # café com leite 6,00 -> sobra 0
     assert m.saldo() == pytest.approx(0.0)
 
 
 def test_rn02_credito_exatamente_igual_ao_preco_e_aceito(m):
-    for v in (5.00, 1.00, 0.50):                # 6,50
+    for v in (5.00, 1.00, 0.50):  # 6,50
         m.inserir(v)
     assert m.pedir(4).status == 201
     assert m.saldo() == pytest.approx(0.0)
 
 
 def test_rn02_credito_abaixo_do_preco_e_recusado_boundary(m):
-    for v in (2.00, 1.00, 0.50):                # 3,50 < 4,00 expresso
+    for v in (2.00, 1.00, 0.50):  # 3,50 < 4,00 expresso
         m.inserir(v)
     assert_erro(m.pedir(1), COD_CREDITO_INSUF, "CREDITO_INSUFICIENTE")
 
@@ -122,7 +140,9 @@ def test_rn04_pedido_nasce_em_preparo_e_maquina_fica_preparando(m):
 def test_rn04_previsao_de_termino_e_inicio_mais_tempo_da_receita(m, pid):
     m.inserir(10.00)
     r = m.pedir(pid)
-    assert _dt(r.corpo["previsao_termino"]) - _dt(r.corpo["data_hora"]) == timedelta(seconds=PRODUTOS[pid][2])
+    assert _dt(r.corpo["previsao_termino"]) - _dt(r.corpo["data_hora"]) == timedelta(
+        seconds=PRODUTOS[pid][2]
+    )
 
 
 @pytest.mark.parametrize("pid", TODOS)
@@ -165,12 +185,17 @@ def test_ids_de_pedido_sao_sequenciais(m):
 @pytest.mark.parametrize("acucar", [-1, 4, 10, "dois", None, 1.5])
 def test_validacao_acucar_fora_de_0_a_3_ou_invalido(m, acucar):
     m.inserir(10.00)
-    assert_erro(m.post("/pedidos", {"produto_id": 1, "quantidade_acucar": acucar}), COD_VALIDACAO)
+    assert_erro(
+        m.post("/pedidos", {"produto_id": 1, "quantidade_acucar": acucar}),
+        COD_VALIDACAO,
+    )
     assert m.saldo() == pytest.approx(10.00)
     assert m.nivel("copos") == 50
 
 
-@pytest.mark.parametrize("corpo", [{}, {"quantidade_acucar": 0}, {"produto_id": "abc"}, {"produto_id": None}])
+@pytest.mark.parametrize(
+    "corpo", [{}, {"quantidade_acucar": 0}, {"produto_id": "abc"}, {"produto_id": None}]
+)
 def test_validacao_corpo_sem_produto_ou_produto_invalido(m, corpo):
     m.inserir(10.00)
     assert_erro(m.post("/pedidos", corpo), COD_VALIDACAO)
@@ -227,7 +252,13 @@ def test_rn02_estoque_insuficiente_de_ingrediente_nao_debita_nem_consome(m):
 
 def test_rn10_cardapio_marca_indisponivel_so_o_que_depende_do_ingrediente_esgotado(m):
     _esgotar_leite(m)
-    assert {pid: p["disponivel"] for pid, p in m.produtos().items()} == {1: True, 2: True, 3: False, 4: False, 5: False}
+    assert {pid: p["disponivel"] for pid, p in m.produtos().items()} == {
+        1: True,
+        2: True,
+        3: False,
+        4: False,
+        5: False,
+    }
 
 
 def test_rn10_bebida_sem_leite_continua_sendo_vendida_com_leite_esgotado(m):
@@ -245,21 +276,21 @@ def test_rn10_bebida_volta_a_ficar_disponivel_apos_reabastecer(m):
 
 
 def test_rn02_estoque_insuficiente_de_acucar_recusa_so_pedidos_que_precisam_dele(m):
-    for _ in range(20):                       # 20 x 3 porções x 5 g = 300 g
+    for _ in range(20):  # 20 x 3 porções x 5 g = 300 g
         m.comprar(1, acucar=3)
     assert m.nivel("acucar") == 0
     m.inserir(10.00)
-    assert_erro(m.pedir(1, 1), COD_ESTOQUE_INSUF)       # precisa de 5 g, só há 0
+    assert_erro(m.pedir(1, 1), COD_ESTOQUE_INSUF)  # precisa de 5 g, só há 0
     assert m.saldo() == pytest.approx(10.00)
-    assert m.pedir(1, 0).status == 201        # sem açúcar ainda funciona
+    assert m.pedir(1, 0).status == 201  # sem açúcar ainda funciona
 
 
 def test_rn02_acucar_exatamente_suficiente_e_aceito_boundary(m):
-    for _ in range(19):                       # 285 g consumidos -> sobram 15 g
+    for _ in range(19):  # 285 g consumidos -> sobram 15 g
         m.comprar(1, acucar=3)
     assert m.nivel("acucar") == 15
     m.inserir(10.00)
-    assert m.pedir(1, 3).status == 201        # usa exatamente os 15 g restantes
+    assert m.pedir(1, 3).status == 201  # usa exatamente os 15 g restantes
     assert m.nivel("acucar") == 0
 
 
@@ -271,11 +302,13 @@ def test_rn02_ultimo_copo_e_aceito_e_depois_recusa(m):
     assert m.reabastecer("agua", 1200).status == 200
     assert m.reabastecer("cafe", 240).status == 200
     m.sair_manutencao()
-    m.comprar_varios(19)                      # 49 copos usados
+    m.comprar_varios(19)  # 49 copos usados
     assert m.nivel("copos") == 1
     m.inserir(10.00)
-    assert m.pedir(1).status == 201           # último copo
+    assert m.pedir(1).status == 201  # último copo
     assert m.nivel("copos") == 0
     m.esperar(6)
     assert m.nivel("agua") > 40 and m.nivel("cafe") > 8
-    assert_erro(m.pedir(1), COD_ESTOQUE_INSUF)  # só falta o copo: água, café e crédito sobram
+    assert_erro(
+        m.pedir(1), COD_ESTOQUE_INSUF
+    )  # só falta o copo: água, café e crédito sobram

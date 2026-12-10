@@ -13,13 +13,13 @@ Estratégia
 Pré-requisitos: MySQL rodando e um usuário (o de config.DB_CONFIG) com permissão
 de CREATE/DROP DATABASE.
 """
+
 import os
 import sys
 import unicodedata
 from dataclasses import dataclass
-from typing import Any
-from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 # ----------------------------------------------------------------------------
 # Localização do código da aplicação (pasta que contém main.py e config.py)
@@ -29,39 +29,45 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 def _achar_app_dir():
     env = os.environ.get("APP_DIR")
-    candidatos = [Path(env)] if env else [RAIZ / "backend", RAIZ / "src", RAIZ / "app", RAIZ]
+    candidatos = (
+        [Path(env)] if env else [RAIZ / "backend", RAIZ / "src", RAIZ / "app", RAIZ]
+    )
     for c in candidatos:
         if (c / "main.py").exists():
             return c.resolve()
-    raise RuntimeError("Não achei main.py. Defina a variável de ambiente APP_DIR com a pasta que o contém.")
+    raise RuntimeError(
+        "Não achei main.py. Defina a variável de ambiente APP_DIR com a pasta que o contém."
+    )
 
 
 APP_DIR = _achar_app_dir()
 sys.path.insert(0, str(APP_DIR))
 
-DB_TESTE = "maquina_cafe_teste"       # NUNCA o banco real
+DB_TESTE = "maquina_cafe_teste"  # NUNCA o banco real
 USUARIO = "operador-teste"
 SENHA = "senha-teste"
 
 # ----------------------------------------------------------------------------
 # CONTRATO da sua API (já conferido no código enviado). Só mexa se mudar a API.
 # ----------------------------------------------------------------------------
-CAMPO_TEMPO = "tempo_preparo_s"        # item de GET /produtos
-CAMPO_CAPACIDADE = "capacidade_maxima" # item de GET /estoque
-CAMPO_ALERTA = "alerta"                # item de GET /estoque: 1 quando o nível está baixo
+CAMPO_TEMPO = "tempo_preparo_s"  # item de GET /produtos
+CAMPO_CAPACIDADE = "capacidade_maxima"  # item de GET /estoque
+CAMPO_ALERTA = "alerta"  # item de GET /estoque: 1 quando o nível está baixo
 STATUS_CANCELADO = "CANCELADO"
 
 # Códigos HTTP esperados. Os valores abaixo são os do ENUNCIADO (tabela "Códigos de erro").
 # Se o grupo decidir manter outro código, mude AQUI (um só lugar) e documente no README.
-COD_VALIDACAO = 400        # dados inválidos (açúcar fora de 0-3, valor de crédito não aceito...)
-COD_CREDITO_INSUF = 402    # crédito insuficiente
-COD_ESTOQUE_INSUF = 409    # estoque/copo insuficiente
-COD_CAPACIDADE = 422       # reabastecimento acima da capacidade
-COD_OCUPADA = 409          # máquina preparando
-COD_INDISPONIVEL = 503     # manutenção / aguardando limpeza
+COD_VALIDACAO = (
+    400  # dados inválidos (açúcar fora de 0-3, valor de crédito não aceito...)
+)
+COD_CREDITO_INSUF = 402  # crédito insuficiente
+COD_ESTOQUE_INSUF = 409  # estoque/copo insuficiente
+COD_CAPACIDADE = 422  # reabastecimento acima da capacidade
+COD_OCUPADA = 409  # máquina preparando
+COD_INDISPONIVEL = 503  # manutenção / aguardando limpeza
 COD_NAO_ENCONTRADO = 404
 COD_NAO_AUTORIZADO = 401
-REGRA_VIOLADA = {409, 422, 503}   # casos em que o enunciado não fixa o código
+REGRA_VIOLADA = {409, 422, 503}  # casos em que o enunciado não fixa o código
 
 # ----------------------------------------------------------------------------
 # Dados do enunciado (seção 2): são a ESPECIFICAÇÃO, não mudam.
@@ -74,8 +80,22 @@ PRODUTOS = {
     4: ("Cappuccino", 6.50, 12, 40, 8, 100, 5),
     5: ("Chocolate quente", 7.00, 12, 50, 0, 120, 30),
 }
-ESTOQUE_INICIAL = {"agua": 2000, "cafe": 500, "leite": 1000, "chocolate": 400, "acucar": 300, "copos": 50}
-ALERTA = {"agua": 400, "cafe": 100, "leite": 200, "chocolate": 80, "acucar": 60, "copos": 10}
+ESTOQUE_INICIAL = {
+    "agua": 2000,
+    "cafe": 500,
+    "leite": 1000,
+    "chocolate": 400,
+    "acucar": 300,
+    "copos": 50,
+}
+ALERTA = {
+    "agua": 400,
+    "cafe": 100,
+    "leite": 200,
+    "chocolate": 80,
+    "acucar": 60,
+    "copos": 10,
+}
 VALORES_ACEITOS = [0.50, 1.00, 2.00, 5.00, 10.00, 20.00]
 
 
@@ -94,7 +114,11 @@ def consumo_esperado(produto_id, acucar):
 
 def normalizar(texto):
     """Mesma normalização que o serviço usa para casar nomes de insumos."""
-    return "".join(c for c in unicodedata.normalize("NFKD", texto.casefold()) if not unicodedata.combining(c))
+    return "".join(
+        c
+        for c in unicodedata.normalize("NFKD", texto.casefold())
+        if not unicodedata.combining(c)
+    )
 
 
 # ----------------------------------------------------------------------------
@@ -102,15 +126,23 @@ def normalizar(texto):
 # ----------------------------------------------------------------------------
 def preparar_ambiente():
     import config
+
     banco_real = config.DB_CONFIG.get("database")
-    config.DB_CONFIG["database"] = DB_TESTE          # o mesmo dict é usado por persistencia.conexao
+    config.DB_CONFIG["database"] = (
+        DB_TESTE  # o mesmo dict é usado por persistencia.conexao
+    )
     import endpoints.endpoints as ep
-    ep.OPERATOR_USERNAME = USUARIO                    # valores lidos pelo login
+
+    ep.OPERATOR_USERNAME = USUARIO  # valores lidos pelo login
     ep.OPERATOR_PASSWORD = SENHA
     _checar_init_sql(banco_real)
     import persistencia.conexao as cx
-    cx.inicializar_banco = _inicializar_banco_de_teste   # antes de importar main (ele importa por nome)
+
+    cx.inicializar_banco = (
+        _inicializar_banco_de_teste  # antes de importar main (ele importa por nome)
+    )
     import main
+
     return main.app
 
 
@@ -121,16 +153,28 @@ def _caminho_init_sql():
 def _checar_init_sql(banco_real):
     """Recusa o init.sql se ele referenciar o banco real por nome (ex.: maquina_cafe.pedidos)."""
     import re
+
     init = _caminho_init_sql()
     if not init.exists() or not banco_real:
         return
-    if re.search(rf"`?\b{re.escape(banco_real)}\b`?\s*\.\s*`?\w", init.read_text(encoding="utf-8"), re.I):
+    if re.search(
+        rf"`?\b{re.escape(banco_real)}\b`?\s*\.\s*`?\w",
+        init.read_text(encoding="utf-8"),
+        re.IGNORECASE,
+    ):
         raise RuntimeError(
             f"{init} usa nomes qualificados com o banco real ('{banco_real}.tabela'). "
-            "Remova o prefixo do banco: os testes poderiam alterar o banco real.")
+            "Remova o prefixo do banco: os testes poderiam alterar o banco real."
+        )
 
 
-_COMANDOS_DE_BANCO = ("create database", "create schema", "drop database", "drop schema", "use")
+_COMANDOS_DE_BANCO = (
+    "create database",
+    "create schema",
+    "drop database",
+    "drop schema",
+    "use",
+)
 
 
 def _inicializar_banco_de_teste(pool):
@@ -140,7 +184,9 @@ def _inicializar_banco_de_teste(pool):
     cursor = conexao.cursor(buffered=True)
     try:
         for comando in _caminho_init_sql().read_text(encoding="utf-8").split(";"):
-            util = "\n".join(l for l in comando.splitlines() if not l.strip().startswith(("--", "#"))).strip()
+            util = "\n".join(
+                l for l in comando.splitlines() if not l.strip().startswith(("--", "#"))
+            ).strip()
             if not util:
                 continue
             primeira = util.split(None, 1)[0].lower()
@@ -160,7 +206,9 @@ def _inicializar_banco_de_teste(pool):
 
 def _conectar(com_banco=True):
     import mysql.connector
+
     import config
+
     cfg = dict(config.DB_CONFIG)
     if not com_banco:
         cfg.pop("database", None)
@@ -212,9 +260,10 @@ class Maquina:
     # --- ciclo de vida ---------------------------------------------------
     def _abrir(self):
         from fastapi.testclient import TestClient
-        self.app.state.operator_token = None          # token vive em memória: reinício apaga
+
+        self.app.state.operator_token = None  # token vive em memória: reinício apaga
         self._ctx = TestClient(self.app)
-        self.http = self._ctx.__enter__()             # dispara o lifespan (pool + init.sql)
+        self.http = self._ctx.__enter__()  # dispara o lifespan (pool + init.sql)
         self.token = None
 
     def _fechar(self):
@@ -223,7 +272,7 @@ class Maquina:
             self._ctx = None
         pool = getattr(self.app.state, "db_pool", None)
         if pool is not None:
-            pool._remove_connections()                # evita estourar max_connections do MySQL
+            pool._remove_connections()  # evita estourar max_connections do MySQL
 
     def reiniciar(self):
         """Desliga e religa a API mantendo o MESMO banco (init.sql roda de novo)."""
@@ -238,7 +287,7 @@ class Maquina:
         if auth is True:
             return {"Authorization": f"Bearer {self.token or self.login()}"}
         if isinstance(auth, str):
-            return {"Authorization": auth}            # cabeçalho cru (token inválido)
+            return {"Authorization": auth}  # cabeçalho cru (token inválido)
         return {}
 
     @staticmethod
@@ -303,7 +352,9 @@ class Maquina:
         return r.corpo["credito"]
 
     def pedir(self, produto_id, acucar=0):
-        return self.post("/pedidos", {"produto_id": produto_id, "quantidade_acucar": acucar})
+        return self.post(
+            "/pedidos", {"produto_id": produto_id, "quantidade_acucar": acucar}
+        )
 
     def pedido(self, pedido_id):
         return self.get(f"/pedidos/{pedido_id}")
@@ -340,7 +391,7 @@ class Maquina:
             item["atual"] = linha["quantidade"]
             item["capacidade"] = linha[CAMPO_CAPACIDADE]
             item["nivelBaixo"] = _nivel_baixo(linha)
-            item["bruto"] = linha                      # linha original da API (para mensagens de erro)
+            item["bruto"] = linha  # linha original da API (para mensagens de erro)
             saida[normalizar(linha["nome"])] = item
         return saida
 
@@ -377,8 +428,11 @@ class Maquina:
         return self.post("/operador/limpeza", auth=True)
 
     def reabastecer(self, item, quantidade):
-        return self.post(f"/operador/estoque/{self.estoque()[item]['id']}/reabastecer",
-                         {"quantidade": quantidade}, auth=True)
+        return self.post(
+            f"/operador/estoque/{self.estoque()[item]['id']}/reabastecer",
+            {"quantidade": quantidade},
+            auth=True,
+        )
 
     def reabastecer_tudo(self):
         """Entra em manutenção, completa todos os reservatórios e sai."""
@@ -390,11 +444,16 @@ class Maquina:
         self.sair_manutencao()
 
     def definir_preco(self, produto_id, preco):
-        return self.put(f"/operador/produtos/{produto_id}/preco", {"preco": preco}, auth=True)
+        return self.put(
+            f"/operador/produtos/{produto_id}/preco", {"preco": preco}, auth=True
+        )
 
     def relatorio(self, inicio, fim):
-        return self.get("/operador/relatorio", auth=True,
-                        params={"inicio": str(inicio), "fim": str(fim)})
+        return self.get(
+            "/operador/relatorio",
+            auth=True,
+            params={"inicio": str(inicio), "fim": str(fim)},
+        )
 
     def levar_ate_limpeza(self):
         """30 preparos concluídos -> máquina deve ficar AGUARDANDO_LIMPEZA."""
@@ -405,8 +464,10 @@ class Maquina:
 def _nivel_baixo(linha):
     """Lê o alerta de nível baixo de GET /estoque (campo `alerta`, 0/1 ou bool)."""
     if CAMPO_ALERTA not in linha:
-        raise AssertionError(f"GET /estoque não tem o campo '{CAMPO_ALERTA}' (campos: {list(linha)}). "
-                             "Ajuste CAMPO_ALERTA em suporte.py.")
+        raise AssertionError(
+            f"GET /estoque não tem o campo '{CAMPO_ALERTA}' (campos: {list(linha)}). "
+            "Ajuste CAMPO_ALERTA em suporte.py."
+        )
     return bool(linha[CAMPO_ALERTA])
 
 
@@ -414,19 +475,29 @@ def _nivel_baixo(linha):
 # Asserções reutilizáveis
 # ----------------------------------------------------------------------------
 def _mensagem(corpo):
-    return corpo.get("mensagem") or corpo.get("detail") if isinstance(corpo, dict) else None
+    return (
+        corpo.get("mensagem") or corpo.get("detail")
+        if isinstance(corpo, dict)
+        else None
+    )
 
 
 def assert_erro(resp, status, codigo=None):
     """Erro padronizado: status esperado + corpo JSON com mensagem; opcionalmente o código de negócio."""
     assert resp.status == status, f"esperado {status}, veio {resp.status}: {resp.corpo}"
-    assert isinstance(resp.corpo, dict), f"corpo de erro deve ser JSON objeto: {resp.corpo!r}"
+    assert isinstance(resp.corpo, dict), (
+        f"corpo de erro deve ser JSON objeto: {resp.corpo!r}"
+    )
     assert _mensagem(resp.corpo), f"erro sem mensagem: {resp.corpo}"
     if codigo:
-        assert (resp.corpo.get("erro") or resp.corpo.get("codigo")) == codigo, resp.corpo
+        assert (resp.corpo.get("erro") or resp.corpo.get("codigo")) == codigo, (
+            resp.corpo
+        )
 
 
 def assert_regra_violada(resp):
     """Violação de regra de negócio cujo código HTTP o enunciado deixa livre."""
-    assert resp.status in REGRA_VIOLADA, f"esperado um de {REGRA_VIOLADA}, veio {resp.status}: {resp.corpo}"
+    assert resp.status in REGRA_VIOLADA, (
+        f"esperado um de {REGRA_VIOLADA}, veio {resp.status}: {resp.corpo}"
+    )
     assert _mensagem(resp.corpo)

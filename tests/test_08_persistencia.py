@@ -3,6 +3,7 @@
 `reiniciar()` fecha a API e a sobe de novo sobre o MESMO banco; o init.sql roda outra vez,
 então estes testes também garantem que o init.sql NÃO apaga nem recria os dados existentes.
 """
+
 import pytest
 
 
@@ -63,6 +64,7 @@ def test_persistencia_relatorio_enxerga_vendas_anteriores_ao_reinicio(m):
     m.reiniciar()
     h = m.hoje()
     from datetime import timedelta
+
     assert m.relatorio(h - timedelta(days=1), h).corpo["quantidade_total"] == 1
 
 

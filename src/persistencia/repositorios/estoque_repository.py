@@ -3,8 +3,8 @@ class EstoqueRepository:
         cursor = conexao.cursor(dictionary=True)
         try:
             cursor.execute(
-                "SELECT * FROM estoque ORDER BY id" +
-                (" FOR UPDATE" if bloquear else "")
+                "SELECT * FROM estoque ORDER BY id"
+                + (" FOR UPDATE" if bloquear else "")
             )
             return cursor.fetchall()
         finally:
@@ -14,8 +14,8 @@ class EstoqueRepository:
         cursor = conexao.cursor(dictionary=True)
         try:
             cursor.execute(
-                "SELECT * FROM estoque WHERE id = %s" +
-                (" FOR UPDATE" if bloquear else ""),
+                "SELECT * FROM estoque WHERE id = %s"
+                + (" FOR UPDATE" if bloquear else ""),
                 (item_id,),
             )
             return cursor.fetchone()

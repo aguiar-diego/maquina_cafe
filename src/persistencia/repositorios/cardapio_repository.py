@@ -11,8 +11,8 @@ class CardapioRepository:
         cursor = conexao.cursor(dictionary=True)
         try:
             cursor.execute(
-                "SELECT * FROM cardapio WHERE id = %s" +
-                (" FOR UPDATE" if bloquear else ""),
+                "SELECT * FROM cardapio WHERE id = %s"
+                + (" FOR UPDATE" if bloquear else ""),
                 (produto_id,),
             )
             return cursor.fetchone()

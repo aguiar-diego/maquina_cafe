@@ -1,11 +1,21 @@
 """RN11 (autenticação), RN09 (reabastecimento) e alertas de nível baixo."""
-import pytest
 
-from suporte import (ALERTA, COD_CAPACIDADE, COD_NAO_AUTORIZADO, COD_NAO_ENCONTRADO, COD_VALIDACAO,
-                     ESTOQUE_INICIAL, SENHA, USUARIO, assert_erro, assert_regra_violada)
+import pytest
+from suporte import (
+    ALERTA,
+    COD_CAPACIDADE,
+    COD_NAO_AUTORIZADO,
+    COD_NAO_ENCONTRADO,
+    COD_VALIDACAO,
+    ESTOQUE_INICIAL,
+    SENHA,
+    USUARIO,
+    assert_erro,
+    assert_regra_violada,
+)
 
 ROTAS_OPERADOR = [
-    ("get", "/operador/estoque", None),                           # enunciado: estoque do operador
+    ("get", "/operador/estoque", None),  # enunciado: estoque do operador
     ("put", "/operador/produtos/1/preco", {"preco": 5.0}),
     ("post", "/operador/estoque/1/reabastecer", {"quantidade": 10}),
     ("post", "/operador/manutencao/entrar", None),
@@ -25,12 +35,19 @@ def _chamar(m, metodo, url, corpo, auth):
 def test_rn11_login_com_credenciais_corretas_devolve_token(m):
     r = m.post("/operador/login", {"usuario": USUARIO, "senha": SENHA})
     assert r.status == 200
-    assert isinstance(r.corpo["access_token"], str) and len(r.corpo["access_token"]) > 10
+    assert (
+        isinstance(r.corpo["access_token"], str) and len(r.corpo["access_token"]) > 10
+    )
 
 
-@pytest.mark.parametrize("usuario,senha", [(USUARIO, "errada"), ("outro", SENHA), ("", ""), (USUARIO, "")])
+@pytest.mark.parametrize(
+    "usuario,senha", [(USUARIO, "errada"), ("outro", SENHA), ("", ""), (USUARIO, "")]
+)
 def test_rn11_login_com_credenciais_erradas_retorna_401(m, usuario, senha):
-    assert_erro(m.post("/operador/login", {"usuario": usuario, "senha": senha}), COD_NAO_AUTORIZADO)
+    assert_erro(
+        m.post("/operador/login", {"usuario": usuario, "senha": senha}),
+        COD_NAO_AUTORIZADO,
+    )
 
 
 def test_rn11_login_sem_corpo_nao_autentica(m):
@@ -43,9 +60,13 @@ def test_rn11_toda_rota_de_operador_sem_token_retorna_401(m, metodo, url, corpo)
 
 
 @pytest.mark.parametrize("metodo,url,corpo", ROTAS_OPERADOR)
-@pytest.mark.parametrize("cabecalho", ["Bearer token-falso", "token-sem-prefixo", "Basic abc"])
-def test_rn11_toda_rota_de_operador_com_token_invalido_retorna_401(m, metodo, url, corpo, cabecalho):
-    m.login()                                          # existe um token válido; o enviado é outro
+@pytest.mark.parametrize(
+    "cabecalho", ["Bearer token-falso", "token-sem-prefixo", "Basic abc"]
+)
+def test_rn11_toda_rota_de_operador_com_token_invalido_retorna_401(
+    m, metodo, url, corpo, cabecalho
+):
+    m.login()  # existe um token válido; o enviado é outro
     assert_erro(_chamar(m, metodo, url, corpo, auth=cabecalho), COD_NAO_AUTORIZADO)
 
 
@@ -71,7 +92,9 @@ def test_rn11_rotas_do_cliente_nao_exigem_token(m):
 def test_rn11_estoque_do_operador_tem_os_mesmos_reservatorios_do_publico(m):
     r = m.get("/operador/estoque", auth=True)
     assert r.status == 200
-    assert sorted(x["id"] for x in r.corpo) == sorted(x["id"] for x in m.get("/estoque").corpo)
+    assert sorted(x["id"] for x in r.corpo) == sorted(
+        x["id"] for x in m.get("/estoque").corpo
+    )
 
 
 # ------------------------------------------------------------ RN09: reabastecimento
@@ -83,21 +106,21 @@ def test_rn09_reabastecer_fora_de_manutencao_e_recusado_e_nao_altera_estoque(m):
 
 
 def test_rn09_reabastecer_em_manutencao_soma_ao_nivel_atual(m):
-    m.comprar(4)                                      # água 1960
+    m.comprar(4)  # água 1960
     m.entrar_manutencao()
     assert m.reabastecer("agua", 30).status == 200
     assert m.nivel("agua") == 1990
 
 
 def test_rn09_pode_completar_exatamente_ate_a_capacidade_boundary(m):
-    m.comprar(4)                                      # água 1960
+    m.comprar(4)  # água 1960
     m.entrar_manutencao()
     assert m.reabastecer("agua", 40).status == 200
     assert m.nivel("agua") == 2000
 
 
 def test_rn09_um_a_mais_que_a_capacidade_retorna_422_e_nao_altera_boundary(m):
-    m.comprar(4)                                      # água 1960
+    m.comprar(4)  # água 1960
     m.entrar_manutencao()
     assert_erro(m.reabastecer("agua", 41), COD_CAPACIDADE)
     assert m.nivel("agua") == 1960
@@ -120,7 +143,10 @@ def test_rn09_quantidade_invalida_retorna_400(m, quantidade):
 
 def test_rn09_item_inexistente_retorna_404(m):
     m.entrar_manutencao()
-    assert_erro(m.post("/operador/estoque/999/reabastecer", {"quantidade": 10}, auth=True), COD_NAO_ENCONTRADO)
+    assert_erro(
+        m.post("/operador/estoque/999/reabastecer", {"quantidade": 10}, auth=True),
+        COD_NAO_ENCONTRADO,
+    )
 
 
 def test_rn09_reabastecer_e_bloqueado_de_novo_depois_de_sair_da_manutencao(m):
@@ -138,18 +164,18 @@ def test_alerta_nenhum_alerta_com_estoque_cheio(m):
 
 
 def test_alerta_acucar_so_acende_estritamente_abaixo_do_limite_boundary(m):
-    m.comprar_varios(16, acucar=3)                    # 240 g usados -> 60 g (NÃO é "abaixo de 60")
+    m.comprar_varios(16, acucar=3)  # 240 g usados -> 60 g (NÃO é "abaixo de 60")
     assert m.estoque()["acucar"]["atual"] == 60
     assert m.estoque()["acucar"]["nivelBaixo"] is False, m.estoque()["acucar"]["bruto"]
-    m.comprar(1, acucar=1)                            # 55 g -> abaixo de 60
+    m.comprar(1, acucar=1)  # 55 g -> abaixo de 60
     assert m.estoque()["acucar"]["atual"] == 55
     assert m.estoque()["acucar"]["nivelBaixo"] is True, m.estoque()["acucar"]["bruto"]
 
 
 def test_alerta_leite_acende_quando_fica_abaixo_de_200(m):
-    m.comprar_varios(6, produto_id=5)                 # 6 x 120 = 720 -> 280 ml
+    m.comprar_varios(6, produto_id=5)  # 6 x 120 = 720 -> 280 ml
     assert m.estoque()["leite"]["nivelBaixo"] is False, m.estoque()["leite"]["bruto"]
-    m.comprar(5)                                      # 160 ml
+    m.comprar(5)  # 160 ml
     assert m.estoque()["leite"]["nivelBaixo"] is True, m.estoque()["leite"]["bruto"]
 
 

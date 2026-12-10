@@ -1,8 +1,8 @@
 """RN10 (alteração de preço) e RN12 (relatório)."""
+
 from datetime import timedelta
 
 import pytest
-
 from suporte import COD_CREDITO_INSUF, COD_NAO_ENCONTRADO, COD_VALIDACAO, assert_erro
 
 
@@ -76,14 +76,18 @@ def test_rn12_totais_de_quantidade_e_faturamento(m):
     _vendas(m)
     r = m.relatorio(*_janela_hoje(m))
     assert r.corpo["quantidade_total"] == 3
-    assert r.corpo["receita_total"] == pytest.approx(14.50)       # 4 + 4 + 6,50
+    assert r.corpo["receita_total"] == pytest.approx(14.50)  # 4 + 4 + 6,50
 
 
 def test_rn12_detalhe_por_bebida(m):
     _vendas(m)
-    nomes = {pid: p["nome"] for pid, p in m.produtos().items()}     # nomes como o cardápio os exibe
-    por = {b["nome_produto"]: b for b in m.relatorio(*_janela_hoje(m)).corpo["por_bebida"]}
-    assert set(por) == {nomes[1], nomes[4]}                          # expresso e cappuccino
+    nomes = {
+        pid: p["nome"] for pid, p in m.produtos().items()
+    }  # nomes como o cardápio os exibe
+    por = {
+        b["nome_produto"]: b for b in m.relatorio(*_janela_hoje(m)).corpo["por_bebida"]
+    }
+    assert set(por) == {nomes[1], nomes[4]}  # expresso e cappuccino
     assert por[nomes[1]]["quantidade"] == 2
     assert por[nomes[1]]["receita"] == pytest.approx(8.00)
     assert por[nomes[4]]["quantidade"] == 1
@@ -105,7 +109,10 @@ def test_rn12_pedidos_cancelados_nao_entram_no_relatorio(m):
 def test_rn12_periodo_sem_vendas_retorna_zero(m):
     _vendas(m)
     h = m.hoje()
-    for ini, fim in ((h + timedelta(days=1), h + timedelta(days=9)), (h - timedelta(days=9), h - timedelta(days=1))):
+    for ini, fim in (
+        (h + timedelta(days=1), h + timedelta(days=9)),
+        (h - timedelta(days=9), h - timedelta(days=1)),
+    ):
         r = m.relatorio(ini, fim)
         assert r.status == 200
         assert r.corpo["quantidade_total"] == 0
@@ -119,22 +126,31 @@ def test_rn12_periodo_de_um_dia_so_inclui_o_proprio_dia(m):
 
 
 def test_rn12_vendas_de_dias_diferentes_entram_so_no_periodo_certo(m):
-    m.comprar(1)                                   # 4,00
-    m.recuar_dias(5)                               # essa venda passa a ser de 5 dias atrás
-    m.comprar(2)                                   # 4,50 (hoje)
+    m.comprar(1)  # 4,00
+    m.recuar_dias(5)  # essa venda passa a ser de 5 dias atrás
+    m.comprar(2)  # 4,50 (hoje)
     h = m.hoje()
     antiga = m.relatorio(h - timedelta(days=6), h - timedelta(days=4)).corpo
     recente = m.relatorio(h - timedelta(days=1), h).corpo
     ambas = m.relatorio(h - timedelta(days=6), h).corpo
-    assert (antiga["quantidade_total"], antiga["receita_total"]) == (1, pytest.approx(4.00))
-    assert (recente["quantidade_total"], recente["receita_total"]) == (1, pytest.approx(4.50))
-    assert (ambas["quantidade_total"], ambas["receita_total"]) == (2, pytest.approx(8.50))
+    assert (antiga["quantidade_total"], antiga["receita_total"]) == (
+        1,
+        pytest.approx(4.00),
+    )
+    assert (recente["quantidade_total"], recente["receita_total"]) == (
+        1,
+        pytest.approx(4.50),
+    )
+    assert (ambas["quantidade_total"], ambas["receita_total"]) == (
+        2,
+        pytest.approx(8.50),
+    )
 
 
 def test_rn12_usa_o_preco_da_epoca_da_venda_e_nao_o_preco_atual(m):
-    m.comprar(1)                                   # vendido a 4,00
+    m.comprar(1)  # vendido a 4,00
     m.definir_preco(1, 5.00)
-    m.comprar(1)                                   # vendido a 5,00
+    m.comprar(1)  # vendido a 5,00
     assert m.relatorio(*_janela_hoje(m)).corpo["receita_total"] == pytest.approx(9.00)
 
 
@@ -144,9 +160,14 @@ def test_rn12_pedido_ainda_em_preparo_nao_e_contado_como_venda_concluida(m):
     assert m.relatorio(*_janela_hoje(m)).corpo["quantidade_total"] == 0
 
 
-@pytest.mark.parametrize("params", [{"inicio": "2026-03-31", "fim": "2026-03-01"},
-                                    {"inicio": "ontem", "fim": "hoje"},
-                                    {"inicio": "2026-03-01"},
-                                    {}])
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"inicio": "2026-03-31", "fim": "2026-03-01"},
+        {"inicio": "ontem", "fim": "hoje"},
+        {"inicio": "2026-03-01"},
+        {},
+    ],
+)
 def test_rn12_periodo_invalido_ou_ausente_retorna_400(m, params):
     assert_erro(m.get("/operador/relatorio", auth=True, params=params), COD_VALIDACAO)

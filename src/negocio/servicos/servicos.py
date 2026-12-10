@@ -19,12 +19,6 @@ try:
     )
     from ..estados import carregar_estado
 except ImportError:
-    from persistencia.conexao import transacao
-    from persistencia.repositorios.cardapio_repository import CardapioRepository
-    from persistencia.repositorios.credito_repository import CreditoRepository
-    from persistencia.repositorios.estoque_repository import EstoqueRepository
-    from persistencia.repositorios.maquina_repository import MaquinaRepository
-    from persistencia.repositorios.pedidos_repository import PedidosRepository
     from negocio.erros import (
         CapacidadeExcedida,
         CreditoInsuficiente,
@@ -34,18 +28,29 @@ except ImportError:
         TransicaoInvalida,
     )
     from negocio.estados import carregar_estado
+    from persistencia.conexao import transacao
+    from persistencia.repositorios.cardapio_repository import CardapioRepository
+    from persistencia.repositorios.credito_repository import CreditoRepository
+    from persistencia.repositorios.estoque_repository import EstoqueRepository
+    from persistencia.repositorios.maquina_repository import MaquinaRepository
+    from persistencia.repositorios.pedidos_repository import PedidosRepository
 
 
 DENOMINACOES = {
-    Decimal("0.50"), Decimal("1.00"), Decimal("2.00"),
-    Decimal("5.00"), Decimal("10.00"), Decimal("20.00"),
+    Decimal("0.50"),
+    Decimal("1.00"),
+    Decimal("2.00"),
+    Decimal("5.00"),
+    Decimal("10.00"),
+    Decimal("20.00"),
 }
 LIMITE_CREDITO = Decimal("50.00")
 
 
 def _normalizar(texto: str) -> str:
     return "".join(
-        letra for letra in unicodedata.normalize("NFKD", texto.casefold())
+        letra
+        for letra in unicodedata.normalize("NFKD", texto.casefold())
         if not unicodedata.combining(letra)
     )
 
@@ -124,8 +129,10 @@ class CafeService:
                     "copos": 1,
                 }
                 faltantes = [
-                    insumo for insumo, quantidade in requisitos.items()
-                    if quantidade and (
+                    insumo
+                    for insumo, quantidade in requisitos.items()
+                    if quantidade
+                    and (
                         insumo not in estoque
                         or estoque[insumo]["quantidade"] < quantidade
                     )
@@ -144,7 +151,7 @@ class CafeService:
             not preco.is_finite()
             or preco <= 0
             or preco > Decimal("99999999.99")
-            or preco * Decimal("100") != (preco * Decimal("100")).to_integral_value()
+            or preco * Decimal(100) != (preco * Decimal(100)).to_integral_value()
         ):
             raise ValueError(
                 "O preço deve ser positivo, caber no banco e ter no máximo duas casas decimais."
@@ -185,8 +192,11 @@ class CafeService:
                 self.maquina.atualizar_credito(conexao, Decimal("0.00"))
                 self.credito.registrar(conexao, "DEVOLUCAO", valor)
             movimentos = self.credito.listar(conexao)
-            return {"valor_devolvido": valor, "credito": Decimal("0.00"),
-                    "movimentos": movimentos}
+            return {
+                "valor_devolvido": valor,
+                "credito": Decimal("0.00"),
+                "movimentos": movimentos,
+            }
 
     def _requisitos(self, produto, acucar):
         return {
@@ -211,11 +221,10 @@ class CafeService:
             por_nome = {_normalizar(item["nome"]): item for item in itens}
             requisitos = self._requisitos(produto, acucar)
             faltantes = [
-                nome for nome, quantidade in requisitos.items()
-                if quantidade and (
-                    nome not in por_nome
-                    or por_nome[nome]["quantidade"] < quantidade
-                )
+                nome
+                for nome, quantidade in requisitos.items()
+                if quantidade
+                and (nome not in por_nome or por_nome[nome]["quantidade"] < quantidade)
             ]
             if faltantes:
                 raise EstoqueInsuficiente(
@@ -321,10 +330,13 @@ class CafeService:
             maquina = self._reconciliar(conexao)
             _estado(maquina["estado"]).registrar_limpeza()
             self.maquina.atualizar_estado(conexao, "MANUTENCAO", 0)
-            return self._maquina_resposta({
-                **maquina, "estado": "MANUTENCAO",
-                "preparos_desde_limpeza": 0,
-            })
+            return self._maquina_resposta(
+                {
+                    **maquina,
+                    "estado": "MANUTENCAO",
+                    "preparos_desde_limpeza": 0,
+                }
+            )
 
     def relatorio_vendas(self, inicio: date, fim: date):
         if fim < inicio:
