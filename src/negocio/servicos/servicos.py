@@ -13,15 +13,11 @@ try:
         CapacidadeExcedida,
         CreditoInsuficiente,
         EstoqueInsuficiente,
-        MaquinaIndisponivel,
         PedidoNaoCancelavel,
         RecursoNaoEncontrado,
         TransicaoInvalida,
     )
-    from ..estados.aguardando_limpeza import AguardandoLimpeza
-    from ..estados.manutencao import Manutencao
-    from ..estados.preparando import Preparando
-    from ..estados.pronta import Pronta
+    from ..estados import carregar_estado
 except ImportError:
     from persistencia.conexao import transacao
     from persistencia.repositorios.cardapio_repository import CardapioRepository
@@ -33,23 +29,13 @@ except ImportError:
         CapacidadeExcedida,
         CreditoInsuficiente,
         EstoqueInsuficiente,
-        MaquinaIndisponivel,
         PedidoNaoCancelavel,
         RecursoNaoEncontrado,
         TransicaoInvalida,
     )
-    from negocio.estados.aguardando_limpeza import AguardandoLimpeza
-    from negocio.estados.manutencao import Manutencao
-    from negocio.estados.preparando import Preparando
-    from negocio.estados.pronta import Pronta
+    from negocio.estados import carregar_estado
 
 
-ESTADOS = {
-    "PRONTA": Pronta,
-    "PREPARANDO": Preparando,
-    "AGUARDANDO_LIMPEZA": AguardandoLimpeza,
-    "MANUTENCAO": Manutencao,
-}
 DENOMINACOES = {
     Decimal("0.50"), Decimal("1.00"), Decimal("2.00"),
     Decimal("5.00"), Decimal("10.00"), Decimal("20.00"),
@@ -65,10 +51,12 @@ def _normalizar(texto: str) -> str:
 
 
 def _estado(nome: str):
-    estado = ESTADOS.get(nome)
-    if estado is None:
-        raise TransicaoInvalida("A máquina está em um estado persistido desconhecido.")
-    return estado()
+    try:
+        return carregar_estado(nome)
+    except ValueError as erro:
+        raise TransicaoInvalida(
+            "A máquina está em um estado persistido desconhecido."
+        ) from erro
 
 
 class CafeService:

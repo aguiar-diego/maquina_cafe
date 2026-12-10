@@ -17,6 +17,13 @@ def criar_pool():
     )
 
 
+def fechar_pool(pool):
+    if hasattr(pool, "close"):
+        pool.close()
+    elif hasattr(pool, "_remove_connections"):
+        pool._remove_connections()
+
+
 def inicializar_banco(pool):
     script = Path(__file__).resolve().parents[2] / "database" / "init.sql"
     conexao = pool.get_connection()

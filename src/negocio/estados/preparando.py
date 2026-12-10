@@ -4,8 +4,6 @@ from .estado import EstadoMaquina
 
 
 class Preparando(EstadoMaquina):
-    nome = "PREPARANDO"
-
     def criar_pedido(self) -> None:
         raise MaquinaOcupada()  # 409
 

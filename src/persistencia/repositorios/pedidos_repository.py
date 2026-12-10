@@ -39,9 +39,9 @@ class PedidosRepository:
             cursor.execute(
                 "INSERT INTO pedidos "
                 "(produto_id, nome_produto, quantidade_acucar, preco, status, "
-                "data_hora, previsao_termino) "
+                "data_hora, previsao_termino, data_conclusao) "
                 "VALUES (%s, %s, %s, %s, 'EM_PREPARO', NOW(), "
-                "DATE_ADD(NOW(), INTERVAL %s SECOND))",
+                "DATE_ADD(NOW(), INTERVAL %s SECOND), NULL)",
                 (
                     produto["id"], produto["nome"], acucar, produto["preco"],
                     produto["tempo_preparo_s"],
@@ -55,7 +55,8 @@ class PedidosRepository:
         cursor = conexao.cursor()
         try:
             cursor.execute(
-                "UPDATE pedidos SET status = 'CONCLUIDO' "
+                "UPDATE pedidos SET status = 'CONCLUIDO', "
+                "data_conclusao = NOW() "
                 "WHERE id = %s AND status = 'EM_PREPARO'",
                 (pedido_id,),
             )
@@ -80,8 +81,9 @@ class PedidosRepository:
                 "SELECT COUNT(*) AS quantidade, "
                 "COALESCE(SUM(preco), 0.00) AS total "
                 "FROM pedidos WHERE status = 'CONCLUIDO' "
-                "AND data_hora >= %s "
-                "AND data_hora < DATE_ADD(%s, INTERVAL 1 DAY)",
+                "AND COALESCE(data_conclusao, data_hora) >= %s "
+                "AND COALESCE(data_conclusao, data_hora) "
+                "< DATE_ADD(%s, INTERVAL 1 DAY)",
                 (inicio, fim),
             )
             totais = cursor.fetchone()
@@ -89,8 +91,9 @@ class PedidosRepository:
                 "SELECT nome_produto, COUNT(*) AS quantidade, "
                 "COALESCE(SUM(preco), 0.00) AS receita "
                 "FROM pedidos WHERE status = 'CONCLUIDO' "
-                "AND data_hora >= %s "
-                "AND data_hora < DATE_ADD(%s, INTERVAL 1 DAY) "
+                "AND COALESCE(data_conclusao, data_hora) >= %s "
+                "AND COALESCE(data_conclusao, data_hora) "
+                "< DATE_ADD(%s, INTERVAL 1 DAY) "
                 "GROUP BY nome_produto ORDER BY nome_produto",
                 (inicio, fim),
             )

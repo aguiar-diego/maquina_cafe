@@ -10,18 +10,6 @@ class EstoqueRepository:
         finally:
             cursor.close()
 
-    def buscar_nome(self, conexao, nome: str, bloquear: bool = False):
-        cursor = conexao.cursor(dictionary=True)
-        try:
-            cursor.execute(
-                "SELECT * FROM estoque WHERE LOWER(nome) = LOWER(%s)" +
-                (" FOR UPDATE" if bloquear else ""),
-                (nome,),
-            )
-            return cursor.fetchone()
-        finally:
-            cursor.close()
-
     def buscar_id(self, conexao, item_id: int, bloquear: bool = False):
         cursor = conexao.cursor(dictionary=True)
         try:

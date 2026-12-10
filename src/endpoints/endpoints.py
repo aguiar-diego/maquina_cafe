@@ -77,7 +77,9 @@ def operador_autenticado(
         raise HTTPException(status_code=401, detail="Autenticação de operador necessária.")
     token = authorization[7:]
     esperado = getattr(request.app.state, "operator_token", "")
-    if not esperado or not hmac.compare_digest(token, esperado):
+    token_bytes = token.encode("utf-8")
+    esperado_bytes = esperado.encode("utf-8") if esperado else b""
+    if not esperado or not hmac.compare_digest(token_bytes, esperado_bytes):
         raise HTTPException(status_code=401, detail="Token de operador inválido.")
     return True
 
@@ -89,9 +91,13 @@ def login(dados: LoginRequest, request: Request):
             status_code=503,
             detail="Credenciais de operador não configuradas no ambiente.",
         )
-    usuario_valido = hmac.compare_digest(dados.usuario, OPERATOR_USERNAME)
-    senha_valida = hmac.compare_digest(dados.senha, OPERATOR_PASSWORD)
-    if not (usuario_valido & senha_valida):
+    usuario_valido = hmac.compare_digest(
+        dados.usuario.encode("utf-8"), OPERATOR_USERNAME.encode("utf-8")
+    )
+    senha_valida = hmac.compare_digest(
+        dados.senha.encode("utf-8"), OPERATOR_PASSWORD.encode("utf-8")
+    )
+    if not (usuario_valido and senha_valida):
         raise HTTPException(status_code=401, detail="Credenciais inválidas.")
     token = getattr(request.app.state, "operator_token", None)
     if token is None:

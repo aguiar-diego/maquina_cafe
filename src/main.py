@@ -5,25 +5,28 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
 try:
-    from .persistencia.conexao import criar_pool, inicializar_banco
+    from .persistencia.conexao import criar_pool, fechar_pool, inicializar_banco
     from .endpoints.endpoints import (
         router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
     )
     from .negocio.erros import ErroNegocio
 except ImportError:
-    from persistencia.conexao import criar_pool, inicializar_banco
+    from persistencia.conexao import criar_pool, fechar_pool, inicializar_banco
     from endpoints.endpoints import (
         router, tratar_erro_negocio, tratar_erro_pydantic, tratar_erro_validacao,
     )
     from negocio.erros import ErroNegocio
-git status
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.db_pool = criar_pool()
-    inicializar_banco(app.state.db_pool)
-
-    yield
+    pool = criar_pool()
+    app.state.db_pool = pool
+    try:
+        inicializar_banco(pool)
+        yield
+    finally:
+        fechar_pool(pool)
 
 app = FastAPI(title="API Máquina de Café", lifespan=lifespan)
 

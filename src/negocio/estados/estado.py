@@ -7,8 +7,6 @@ from ..erros import (
 
 
 class EstadoMaquina:
-    nome = "BASE"
-
     # RN02: criação de pedido
     def criar_pedido(self) -> None:
         raise MaquinaOcupada()

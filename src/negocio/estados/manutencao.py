@@ -4,8 +4,6 @@ from .estado import EstadoMaquina
 
 
 class Manutencao(EstadoMaquina):
-    nome = "MANUTENCAO"
-
     def criar_pedido(self) -> None:
         raise MaquinaIndisponivel("A máquina está em manutenção.")  # 503
 
